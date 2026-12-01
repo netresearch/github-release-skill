@@ -185,6 +185,50 @@ not trust a CHANGELOG written when the release PR opened — main drifts past a
 staged release. If reconciling adds material, land it as a `docs(changelog)`
 PR and re-verify step 2 before tagging.
 
+**Exception: only a dependency bot merged after the release PR.** When every
+commit on main after the release PR's merge commit is a dependency update that
+a bot (Renovate) opened and merged, you may tag the release PR's merge commit
+instead of main's HEAD and skip the `docs(changelog)` PR, which would cost a
+full CI cycle only to document a bump that belongs to the next release. All of
+these must hold:
+
+```bash
+RELEASE_MERGE=$(gh pr view <n> --json mergeCommit --jq .mergeCommit.oid)   # <n> = the release PR
+git fetch origin main
+git merge-base --is-ancestor "$RELEASE_MERGE" origin/main \
+  && git log --first-parent --format=%H origin/main | grep -x "$RELEASE_MERGE" >/dev/null \
+  || { echo "ABORT: release merge commit is not on main's first-parent history"; exit 1; }
+git log --first-parent --format='%H %an %s' "$RELEASE_MERGE"..origin/main  # each line: a bot dependency update
+```
+
+- The merge commit is on main's first-parent history (both checks above).
+- Every commit after it is a bot-merged dependency update. Where the author
+  column shows the merging human or app rather than the bot (merge-commit
+  strategy), read the PR behind the commit
+  (`gh pr list --state merged --search <sha> --json number,author,title`). A
+  human-authored change merged after the release PR still requires the
+  `docs(changelog)` PR, and the tag then goes on main's HEAD.
+- The release notes (Phase 5) and the next release's CHANGELOG section say that
+  the later commit is not in this release.
+
+The pre-tag verification (step 2) then compares the tagged commit with
+`$RELEASE_MERGE` instead of `origin/main`: step 3 names the commit, and before
+step 4 the tag must resolve to it. The CHANGELOG range above ends at
+`$RELEASE_MERGE` instead of `HEAD`.
+
+```bash
+git tag -s vX.Y.Z -m "vX.Y.Z" "$RELEASE_MERGE"
+[ "$(git rev-parse 'vX.Y.Z^{commit}')" = "$RELEASE_MERGE" ] \
+  || { echo "ABORT: tag is not on the release PR's merge commit"; exit 1; }
+```
+
+Observed on
+`netresearch/ldap-selfservice-password-changer` 1.8.0: tagged on `330e9c2`,
+the merge commit of release PR
+netresearch/ldap-selfservice-password-changer#743, because Renovate had merged
+netresearch/ldap-selfservice-password-changer#742 (`golang.org/x/net` 0.63.0)
+after it.
+
 **Reconcile the other direction too: an entry can be present and false.** An
 `[Unreleased]` entry describes the state its PR left behind, and a later PR in
 the same range can change that file, setting or constraint again. Both entries
@@ -210,7 +254,7 @@ missing-entry diff above nor any CI check flags such an entry.
 The tag MUST be:
 - **Annotated** (`-a` or `-s`), never lightweight
 - **Signed** (`-s` for GPG/SSH signing) — required for SLSA L1+
-- **On `main`'s HEAD after the PR merges** — not on the `release/vX.Y.Z` branch tip, not on an older commit, proven by the pre-tag verification above
+- **On `main`'s HEAD after the PR merges** — not on the `release/vX.Y.Z` branch tip, not on an older commit, proven by the pre-tag verification above. The one exception is the release PR's merge commit when only bot dependency updates followed it (see above)
 
 **Why `main`'s post-merge HEAD and not the release branch tip:** depending on the project's merge strategy, `main`'s HEAD after merge is one of:
 
