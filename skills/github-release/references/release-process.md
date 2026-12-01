@@ -201,10 +201,13 @@ git merge-base --is-ancestor "$RELEASE_MERGE" origin/main \
   && git log --first-parent --format=%H origin/main | grep -x "$RELEASE_MERGE" >/dev/null \
   || { echo "ABORT: release merge commit is not on main's first-parent history"; exit 1; }
 git log --first-parent --format='%H %an %s' "$RELEASE_MERGE"..origin/main  # each line: a bot dependency update
+git log --format='%H %an %s' "$RELEASE_MERGE"..origin/main  # every commit in the range, second parents too: no human author
 ```
 
 - The merge commit is on main's first-parent history (both checks above).
-- Every commit after it is a dependency update a bot opened. Where the author
+- Every commit after it is a dependency update a bot opened, and no commit in
+  the range (the second listing above, which includes commits a human pushed
+  to a bot's PR branch) has a human author. Where the author
   column shows a merging app or human instead, read the PR behind the commit
   (`gh pr list --state merged --search <sha> --json number,author,title`):
   `author` is the account that opened it. A human-authored change merged after
@@ -218,7 +221,9 @@ git log --first-parent --format='%H %an %s' "$RELEASE_MERGE"..origin/main  # eac
 Step 2 still runs unchanged: it proves the clone is current. Step 3 becomes the
 tag command below, and its resolve check proves where the tag sits before step 4
 pushes it. The CHANGELOG range above ends at `$RELEASE_MERGE` instead of
-`HEAD`.
+`HEAD`, and starts at the tag before it:
+`PREVIOUS_TAG=$(git describe --tags --abbrev=0 "$RELEASE_MERGE^")`, so neither a tag
+on a later commit nor the new tag itself is picked.
 
 ```bash
 git tag -s vX.Y.Z -m "vX.Y.Z" "$RELEASE_MERGE"
