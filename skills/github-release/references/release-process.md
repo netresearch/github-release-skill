@@ -186,14 +186,16 @@ staged release. If reconciling adds material, land it as a `docs(changelog)`
 PR and re-verify step 2 before tagging.
 
 **Exception: only a dependency bot merged after the release PR.** When every
-commit on main after the release PR's merge commit is a dependency update that
-a bot (Renovate) opened and merged, you may tag the release PR's merge commit
-instead of main's HEAD and skip the `docs(changelog)` PR, which would cost a
-full CI cycle only to document a bump that belongs to the next release. All of
-these must hold:
+commit on main after the release PR's merge commit is a dependency update that a
+bot (Renovate) opened, with no human-authored change among them, you may tag the
+release PR's merge commit instead of main's HEAD and skip the `docs(changelog)`
+PR, which would cost a full CI cycle only to document a bump that belongs to the
+next release. In this fleet a different app often merges Renovate's PRs; that
+still counts. Run both blocks below in one shell, since the second reads
+`$RELEASE_MERGE`. All of these must hold:
 
 ```bash
-RELEASE_MERGE=$(gh pr view <n> --json mergeCommit --jq .mergeCommit.oid)   # <n> = the release PR
+RELEASE_MERGE=$(gh pr view release/vX.Y.Z --json mergeCommit --jq .mergeCommit.oid)   # the merged release PR, by its branch
 git fetch origin main
 git merge-base --is-ancestor "$RELEASE_MERGE" origin/main \
   && git log --first-parent --format=%H origin/main | grep -x "$RELEASE_MERGE" >/dev/null \
@@ -202,19 +204,21 @@ git log --first-parent --format='%H %an %s' "$RELEASE_MERGE"..origin/main  # eac
 ```
 
 - The merge commit is on main's first-parent history (both checks above).
-- Every commit after it is a bot-merged dependency update. Where the author
-  column shows the merging human or app rather than the bot (merge-commit
-  strategy), read the PR behind the commit
-  (`gh pr list --state merged --search <sha> --json number,author,title`). A
-  human-authored change merged after the release PR still requires the
-  `docs(changelog)` PR, and the tag then goes on main's HEAD.
-- The release notes (Phase 5) and the next release's CHANGELOG section say that
-  the later commit is not in this release.
+- Every commit after it is a dependency update a bot opened. Where the author
+  column shows a merging app or human instead, read the PR behind the commit
+  (`gh pr list --state merged --search <sha> --json number,author,title`):
+  `author` is the account that opened it. A human-authored change merged after
+  the release PR still requires the `docs(changelog)` PR, and the tag then goes
+  on main's HEAD.
+- The release notes say that the later commit is not in this release: in the
+  Phase 5 narrative, or, in a skill repository that keeps the generated body, as
+  one line above the generated list. The next release's range starts at this
+  tag, so its normal reconcile step picks the bump up; nothing else is needed.
 
-The pre-tag verification (step 2) then compares the tagged commit with
-`$RELEASE_MERGE` instead of `origin/main`: step 3 names the commit, and before
-step 4 the tag must resolve to it. The CHANGELOG range above ends at
-`$RELEASE_MERGE` instead of `HEAD`.
+Step 2 still runs unchanged: it proves the clone is current. Step 3 becomes the
+tag command below, and its resolve check proves where the tag sits before step 4
+pushes it. The CHANGELOG range above ends at `$RELEASE_MERGE` instead of
+`HEAD`.
 
 ```bash
 git tag -s vX.Y.Z -m "vX.Y.Z" "$RELEASE_MERGE"
