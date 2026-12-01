@@ -156,6 +156,30 @@ lost_ci_sections() { # <body> <sibling bodies>
   printf '%s' "$lost"
 }
 
+# The sibling whose CI blocks a release is compared with: the newest one on the
+# line that carries any CI block as a heading. <siblings> holds one JSON-encoded
+# body per line, newest first; prints the decoded body, or nothing.
+#
+# Comparing with every sibling required each heading any earlier pipeline on the
+# line had written. netresearch/ldap-selfservice-password-changer v1.2.0 came
+# from GoReleaser and has `### Installation`; release-go-app.yml, which built
+# v1.7.1 onwards, writes `## Container image` and `## Verify your download`
+# and no Installation, so all three were reported as CI-APPENDED BLOCKS LOST
+# (#244). The newest sibling stands for the pipeline in use without another API
+# call: a release object does not name the workflow run that built it. Limits:
+# a release older than a pipeline change is compared with the newer pipeline,
+# and a block lost from that newest sibling as well goes unreported.
+newest_ci_sibling() { # <siblings>
+  local line b s
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    b=$(jq -r '.' <<<"$line")
+    while IFS= read -r s; do
+      if has_heading "$b" "$s"; then printf '%s' "$b"; return 0; fi
+    done <<<"$(ci_block_sections)"
+  done <<<"$1"
+}
+
 # Is the body empty apart from GitHub's `**Full Changelog**: <compare URL>`
 # line? Prints 1 or 0. That is what a release created without notes shows, and
 # it passed every other test here, so it reported `ok` for a release nobody
@@ -351,21 +375,25 @@ check_one() {
 
   # 5. CI-appended blocks destroyed by an overhaul that replaced the whole body.
   #
-  # The comparison set is the releases on the SAME line, for the same reason the
-  # credit range is. Taking the newest six of the whole repository asks a v12
-  # patch from May to carry blocks that a v13 release added in August, on a line
-  # whose CI never emitted them — one measured repository reported
-  # exactly that for v12.0.12, where the entire v12 line has zero release assets
+  # The comparison is the newest release on the SAME line that carries any CI
+  # block (newest_ci_sibling), not every release there: a pipeline change on the
+  # line must not make an earlier pipeline's headings mandatory. Same line for
+  # the same reason the credit range is. Taking the newest six of the whole
+  # repository asks a v12 patch from May to carry blocks that a v13 release
+  # added in August, on a line whose CI never emitted them — one measured
+  # repository reported exactly that for v12.0.12, where the entire v12 line has zero release assets
   # and no Installation or SBOM section anywhere. Writing those blocks would have
   # described signed artifacts and an SBOM that do not exist.
   local lost sibling major_of_tag
   major_of_tag=$(printf '%s\n' "$tag" | sed -n 's/^v\{0,1\}\([0-9][0-9]*\).*/\1/p')
+  # --paginate applies the filter per page, so it emits one body per line rather
+  # than one array.
   sibling=$(gh api "repos/$REPO/releases?per_page=100" --paginate --jq \
-    "[.[] | select(.draft==false) | select(.tag_name!=\"$tag\") | {t: .tag_name, b: .body}]
-     | map(select(.t | ltrimstr(\"v\") | split(\".\")[0] == \"$major_of_tag\"))
-     | map(.b // \"\") | join(\"\n\")" 2>"$ERR") || {
+    ".[] | select(.draft==false) | select(.tag_name!=\"$tag\")
+     | select(.tag_name | ltrimstr(\"v\") | split(\".\")[0] == \"$major_of_tag\")
+     | .body // \"\" | @json" 2>"$ERR") || {
     lookup_failed "sibling releases of $tag"; return 2; }
-  lost=$(lost_ci_sections "$body" "$sibling")
+  lost=$(lost_ci_sections "$body" "$(newest_ci_sibling "$sibling")")
 
   local next="ok"
   [ "$raw" = 1 ] || [ "$stub" = 1 ] || [ "$empty" = 1 ] && next="overhaul-notes"

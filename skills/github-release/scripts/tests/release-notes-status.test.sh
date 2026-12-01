@@ -336,6 +336,47 @@ check "level 3 on both sides is kept"                   "" \
 check "a level-1 title is not a CI block"               "" \
       "$(lost_ci_sections "$nl_body" "$(printf '# Installation\n')")"
 
+# --- only the pipeline that built the release counts ---------------------------
+# A line whose release workflow changed carries headings of both pipelines.
+# netresearch/ldap-selfservice-password-changer v1.2.0 was built by GoReleaser
+# and has `### Installation`; v1.7.1 onwards come from `release-go-app.yml`,
+# which writes `## Container image` and `## Verify your download` and no
+# Installation. Comparing with every sibling reported v1.7.1, v1.7.2 and v1.8.0
+# as CI-APPENDED BLOCKS LOST — "Installation" (#244). The comparison is the
+# newest sibling on the line that carries any CI block.
+go_app_body='## Highlights
+
+Fixed by @alice in #3.
+
+## Container image
+
+ghcr.io/acme/lib:1.7.2
+
+## Verify your download
+
+gh attestation verify'
+goreleaser_body='## Highlights
+
+### Installation
+
+Download the binary.'
+# One JSON-encoded body per line, newest first, as check 5 builds the list.
+encoded_line() { local b; for b in "$@"; do jq -c -n --arg b "$b" '$b'; done; }
+check "the newest sibling with a CI block is chosen" "$go_app_body" \
+      "$(newest_ci_sibling "$(encoded_line "$nl_body" "$go_app_body" "$goreleaser_body")")"
+check "an older pipeline's heading is not required" "" \
+      "$(lost_ci_sections "$go_app_body" "$(newest_ci_sibling "$(encoded_line "$go_app_body" "$goreleaser_body")")")"
+check "a block the newest pipeline writes is still required" ' "Verify your download"' \
+      "$(lost_ci_sections "$(printf '## Container image\n')" \
+         "$(newest_ci_sibling "$(encoded_line "$go_app_body" "$goreleaser_body")")")"
+check "no sibling with a CI block, nothing to compare" "" \
+      "$(newest_ci_sibling "$(encoded_line "$nl_body" "$prose_sibling")")"
+
+# Structural: check 5 must take its comparison from that selector.
+selector_calls=$(grep -v '^[[:space:]]*#' "$(dirname "${BASH_SOURCE[0]}")/../release-notes-status.sh" \
+                 | grep -cF 'newest_ci_sibling "$' || true)
+check "check 5 calls newest_ci_sibling" 1 "$selector_calls"
+
 # --- a body with nothing in it --------------------------------------------------
 # A release created without notes shows only GitHub's compare link, or nothing.
 # Neither shape tripped any check, so both reported `ok`.
@@ -455,6 +496,28 @@ fixture prose "$nl_body" "$prose_sibling"
 out=$(rns "$fx/prose" v1.1.0)
 check "end to end: a sibling's prose mention does not report lost blocks" 0 "$(has 'CI-APPENDED BLOCKS LOST' "$out")"
 check "end to end: and the release is ok"                                 1 "$(has 'EXIT: 0' "$out")"
+
+# The ldap-selfservice-password-changer line (#244): newer releases from
+# release-go-app.yml, the checked one in the middle, an older GoReleaser
+# release with Installation. Only the newer pipeline's blocks are required.
+pipeline_fixture() { # <name> <body of the checked v1.7.1>
+  mkdir -p "$fx/$1"
+  jq -n --arg go "$go_app_body" --arg checked "$2" --arg gr "$goreleaser_body" \
+    '[{tag_name:"v1.8.0",body:$go,draft:false},{tag_name:"v1.7.2",body:$go,draft:false},
+      {tag_name:"v1.7.1",body:$checked,draft:false},{tag_name:"v1.2.0",body:$gr,draft:false}]' \
+    >"$fx/$1/releases.json"
+}
+pipeline_fixture pipeline "$go_app_body"
+out=$(rns "$fx/pipeline" v1.7.1)
+check "end to end: an earlier pipeline's block is not reported lost" 0 "$(has 'CI-APPENDED BLOCKS LOST' "$out")"
+check "end to end: and the release is ok"                            1 "$(has 'EXIT: 0' "$out")"
+out=$(rns "$fx/pipeline" v1.8.0)
+check "end to end: nor for the newest release on the line"           0 "$(has 'Installation' "$out")"
+check "end to end: which is ok too"                                  1 "$(has 'EXIT: 0' "$out")"
+pipeline_fixture pipelinelost "$(printf '%s\n\n## Container image\n\nghcr.io/acme/lib:1.7.1' "$nl_body")"
+out=$(rns "$fx/pipelinelost" v1.7.1)
+check "end to end: a block the current pipeline writes is still lost" 1 "$(has 'CI-APPENDED BLOCKS LOST — "Verify your download"' "$out")"
+check "end to end: and needs work"                                    1 "$(has 'EXIT: 1' "$out")"
 
 fixture fcl '**Full Changelog**: https://github.com/acme/lib/compare/v1.0.0...v1.1.0' "$nl_body"
 out=$(rns "$fx/fcl" v1.1.0)

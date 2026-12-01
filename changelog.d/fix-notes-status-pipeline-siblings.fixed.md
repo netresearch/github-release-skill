@@ -1,0 +1,1 @@
+- `release-notes-status.sh` compares a release's CI-appended blocks with the newest release on the same line that carries any CI block, instead of with every release on the line. A heading only an earlier release pipeline wrote, such as GoReleaser's `Installation` on a line now built by `release-go-app.yml`, is no longer reported as `CI-APPENDED BLOCKS LOST` (#244)
