@@ -152,7 +152,14 @@ read it with `gh api repos/<owner>/.github/contents/<path> --jq .content | base6
   layouts can have a stale local `main` that "switch to main" happily lands
   on; "pull latest" then looks satisfied while HEAD is still commits behind
   the remote tip, and the tag lands on pre-merge code.
-- Create a **signed, annotated** tag: `git tag -s vX.Y.Z -m "vX.Y.Z"`
+- If commits merged after the release PR, check them against the exception in
+  `references/release-process.md` Phase 3 ("only a dependency bot merged after
+  the release PR"). When it applies, tag the release PR's merge commit as
+  described there and verify the tag resolves to it; otherwise reconcile the
+  CHANGELOG first and tag main's HEAD.
+- Create a **signed, annotated** tag: `git tag -s vX.Y.Z -m "vX.Y.Z"`. Under the
+  exception, append `"$RELEASE_MERGE"` and run the resolve check from Phase 3
+  before pushing.
 - Push the tag: `git push origin vX.Y.Z`
 
 **IMPORTANT**: NEVER create lightweight tags; always use `git tag -s` for signed
