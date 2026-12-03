@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 # Self-test for detect-ecosystem.sh skill-version extraction — no network.
 #
 # Pins the regression fixed alongside it: the Netresearch skill layout nests the
@@ -37,7 +37,7 @@ skillver() {
 check "nested metadata.version, quoted" "0.9.0" "$(skillver '---
 name: demo
 metadata:
-  author: Netresearch DTT GmbH
+  author: Lufox Digital GmbH
   version: "0.9.0"
 ---
 

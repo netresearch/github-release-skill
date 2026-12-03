@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 #
 # suggest-version.sh - Suggest the next semver version from the commits since
 # the last version tag, computed by git-cliff (`--bumped-version`) with the
