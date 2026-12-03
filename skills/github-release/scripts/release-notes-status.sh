@@ -156,6 +156,54 @@ lost_ci_sections() { # <body> <sibling bodies>
   printf '%s' "$lost"
 }
 
+# The CI blocks the pipeline that built the line's newest releases writes, one
+# section name per line in ci_block_sections order. <siblings> holds one JSON
+# object {p: published_at, b: body} per line, in any order.
+#
+# Comparing with every sibling required each heading any earlier pipeline on the
+# line had written. netresearch/ldap-selfservice-password-changer v1.2.0 came
+# from GoReleaser and has `### Installation`; release-go-app.yml, which built
+# v1.7.1 onwards, writes `## Container image` and `## Verify your download`
+# and no Installation, so all three were reported as CI-APPENDED BLOCKS LOST
+# (#244). A release object does not name the workflow run that built it, so the
+# pipeline is inferred without another API call: the newest sibling by
+# published_at that carries a CI block (GitHub does not document the order of
+# GET /releases), and every sibling sharing at least one CI heading with it. The
+# result is the union of that group's headings. One sibling alone is not enough:
+# release-go-app.yml writes `## Container image` only when the run builds an
+# image, and an overhaul may have destroyed a block in the newest release too.
+# A sibling sharing no heading with the group, such as the GoReleaser release,
+# stays out. Limit: a release older than a pipeline change is still compared
+# with the newer pipeline.
+pipeline_ci_sections() { # <siblings>
+  local -a bodies=() sets=()
+  local b s cur newest="" group="|" shared
+  [ -n "$1" ] || return 0
+  # Ties in published_at keep the API order (the negated index).
+  mapfile -d '' bodies < <(jq -s --raw-output0 \
+    'to_entries | sort_by([(.value.p // ""), -.key]) | reverse | .[].value.b // ""' <<<"$1")
+  wait $! || return 2
+  for b in "${bodies[@]}"; do
+    cur="|"
+    while IFS= read -r s; do
+      if has_heading "$b" "$s"; then cur="$cur$s|"; fi
+    done <<<"$(ci_block_sections)"
+    sets+=("$cur")
+    if [ -z "$newest" ] && [ "$cur" != "|" ]; then newest="$cur"; fi
+  done
+  [ -n "$newest" ] || return 0
+  for cur in "${sets[@]}"; do
+    shared=0
+    while IFS= read -r s; do
+      case "$cur$newest" in *"|$s|"*"|$s|"*) shared=1 ;; esac
+    done <<<"$(ci_block_sections)"
+    if [ "$shared" = 1 ]; then group="$group$cur"; fi
+  done
+  while IFS= read -r s; do
+    case "$group" in *"|$s|"*) printf '%s\n' "$s" ;; esac
+  done <<<"$(ci_block_sections)"
+}
+
 # Is the body empty apart from GitHub's `**Full Changelog**: <compare URL>`
 # line? Prints 1 or 0. That is what a release created without notes shows, and
 # it passed every other test here, so it reported `ok` for a release nobody
@@ -351,21 +399,30 @@ check_one() {
 
   # 5. CI-appended blocks destroyed by an overhaul that replaced the whole body.
   #
-  # The comparison set is the releases on the SAME line, for the same reason the
-  # credit range is. Taking the newest six of the whole repository asks a v12
-  # patch from May to carry blocks that a v13 release added in August, on a line
-  # whose CI never emitted them — one measured repository reported
-  # exactly that for v12.0.12, where the entire v12 line has zero release assets
-  # and no Installation or SBOM section anywhere. Writing those blocks would have
-  # described signed artifacts and an SBOM that do not exist.
-  local lost sibling major_of_tag
+  # The comparison is the pipeline of the newest releases on the SAME line
+  # (pipeline_ci_sections), not every release there: a pipeline change on the
+  # line must not make an earlier pipeline's headings mandatory. Same line for
+  # the same reason the credit range is. Taking the newest six of the whole
+  # repository asks a v12 patch from May to carry blocks that a v13 release
+  # added in August, on a line whose CI never emitted them — one measured
+  # repository reported exactly that for v12.0.12, where the entire v12 line
+  # has zero release assets and no Installation or SBOM section anywhere.
+  # Writing those blocks would have described signed artifacts and an SBOM that
+  # do not exist.
+  local lost="" sibling major_of_tag expected
   major_of_tag=$(printf '%s\n' "$tag" | sed -n 's/^v\{0,1\}\([0-9][0-9]*\).*/\1/p')
+  # --paginate applies the filter per page, so it emits one sibling per line
+  # rather than one array; pipeline_ci_sections sorts them.
   sibling=$(gh api "repos/$REPO/releases?per_page=100" --paginate --jq \
-    "[.[] | select(.draft==false) | select(.tag_name!=\"$tag\") | {t: .tag_name, b: .body}]
-     | map(select(.t | ltrimstr(\"v\") | split(\".\")[0] == \"$major_of_tag\"))
-     | map(.b // \"\") | join(\"\n\")" 2>"$ERR") || {
+    ".[] | select(.draft==false) | select(.tag_name!=\"$tag\")
+     | select(.tag_name | ltrimstr(\"v\") | split(\".\")[0] == \"$major_of_tag\")
+     | {p: .published_at, b: (.body // \"\")} | @json" 2>"$ERR") || {
     lookup_failed "sibling releases of $tag"; return 2; }
-  lost=$(lost_ci_sections "$body" "$sibling")
+  expected=$(pipeline_ci_sections "$sibling") || {
+    echo "could not decode the sibling releases of $tag in $REPO" >&2; return 2; }
+  if [ -n "$expected" ]; then
+    lost=$(lost_ci_sections "$body" "## ${expected//$'\n'/$'\n'## }")
+  fi
 
   local next="ok"
   [ "$raw" = 1 ] || [ "$stub" = 1 ] || [ "$empty" = 1 ] && next="overhaul-notes"

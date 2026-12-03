@@ -288,8 +288,9 @@ check "no pattern test goes through a pipe"            0 "$pipelines"
 # for every run that builds a container, and it was absent from the check's list
 # until a measured ldap-manager v1.7.0 overhaul destroyed it while this script
 # answered `ok`. The sibling comparison cannot recover from that on its own:
-# once a block is gone from every release on the line, no sibling carries it and
-# the check has nothing left to compare against.
+# once a block is gone from every release of the current pipeline on the line,
+# no sibling in the comparison carries it and the check has nothing left to
+# compare against.
 check "Container image is a CI block the check looks for" \
       1 "$(ci_block_sections | grep -cxF 'Container image')"
 check "every orchestrator section is listed" \
@@ -335,6 +336,62 @@ check "level 3 on both sides is kept"                   "" \
       "$(lost_ci_sections "$(printf '### Installation\n')" "$(printf '### Installation\n')")"
 check "a level-1 title is not a CI block"               "" \
       "$(lost_ci_sections "$nl_body" "$(printf '# Installation\n')")"
+
+# --- only the pipeline that built the release counts ---------------------------
+# A line whose release workflow changed carries headings of both pipelines.
+# netresearch/ldap-selfservice-password-changer v1.2.0 was built by GoReleaser
+# and has `### Installation`; v1.7.1 onwards come from `release-go-app.yml`,
+# which writes `## Container image` and `## Verify your download` and no
+# Installation. Comparing with every sibling reported v1.7.1, v1.7.2 and v1.8.0
+# as CI-APPENDED BLOCKS LOST — "Installation" (#244). The comparison is the
+# union of CI headings over the newest sibling (by published_at) that carries
+# any, and every sibling sharing a CI heading with it.
+go_app_body='## Highlights
+
+Fixed by @alice in #3.
+
+## Container image
+
+ghcr.io/acme/lib:1.7.2
+
+## Verify your download
+
+gh attestation verify'
+goreleaser_body='## Highlights
+
+### Installation
+
+Download the binary.'
+# One {p, b} object per line, as check 5 builds the list; p counts down from
+# the first argument, so the first body is the newest.
+encoded_line() {
+  local b day=28
+  for b in "$@"; do
+    jq -c -n --arg b "$b" --arg p "2026-11-${day}T00:00:00Z" '{p: $p, b: $b}'
+    day=$((day - 1))
+  done
+}
+verify_only='## Verify your download'
+check "the go-app pipeline's blocks, without the GoReleaser heading" "Container image
+Verify your download" \
+      "$(pipeline_ci_sections "$(encoded_line "$nl_body" "$go_app_body" "$goreleaser_body")")"
+check "an older sibling of the same pipeline adds its blocks" "Container image
+Verify your download" \
+      "$(pipeline_ci_sections "$(encoded_line "$verify_only" "$go_app_body" "$goreleaser_body")")"
+check "the newest pipeline alone when nothing older shares a heading" "Verify your download" \
+      "$(pipeline_ci_sections "$(encoded_line "$verify_only" "$goreleaser_body")")"
+check "newest is by published_at, not by list order" "Installation" \
+      "$(pipeline_ci_sections "$(jq -c -n --arg a "$go_app_body" --arg b "$goreleaser_body" \
+         '{p: "2026-01-01T00:00:00Z", b: $a}, {p: "2026-02-01T00:00:00Z", b: $b}')")"
+check "no sibling with a CI block, nothing to compare" "" \
+      "$(pipeline_ci_sections "$(encoded_line "$nl_body" "$prose_sibling")")"
+check "no siblings, nothing to compare" "" "$(pipeline_ci_sections '')"
+
+# Structural: check 5 must take its comparison from that function.
+# shellcheck disable=SC2016 # the $ is literal: it matches the call site's text
+selector_calls=$(grep -v '^[[:space:]]*#' "$(dirname "${BASH_SOURCE[0]}")/../release-notes-status.sh" \
+                 | grep -cF 'pipeline_ci_sections "$sibling"' || true)
+check "check 5 calls pipeline_ci_sections" 1 "$selector_calls"
 
 # --- a body with nothing in it --------------------------------------------------
 # A release created without notes shows only GitHub's compare link, or nothing.
@@ -455,6 +512,66 @@ fixture prose "$nl_body" "$prose_sibling"
 out=$(rns "$fx/prose" v1.1.0)
 check "end to end: a sibling's prose mention does not report lost blocks" 0 "$(has 'CI-APPENDED BLOCKS LOST' "$out")"
 check "end to end: and the release is ok"                                 1 "$(has 'EXIT: 0' "$out")"
+
+# The ldap-selfservice-password-changer line (#244): newer releases from
+# release-go-app.yml, the checked one in the middle, an older GoReleaser
+# release with Installation. Only the newer pipeline's blocks are required.
+pipeline_fixture() { # <name> <body of the checked v1.7.1>
+  mkdir -p "$fx/$1"
+  jq -n --arg go "$go_app_body" --arg checked "$2" --arg gr "$goreleaser_body" \
+    '[{tag_name:"v1.8.0",body:$go,draft:false,published_at:"2026-11-30T00:00:00Z"},
+      {tag_name:"v1.7.2",body:$go,draft:false,published_at:"2026-11-21T00:00:00Z"},
+      {tag_name:"v1.7.1",body:$checked,draft:false,published_at:"2026-10-23T00:00:00Z"},
+      {tag_name:"v1.2.0",body:$gr,draft:false,published_at:"2026-02-22T00:00:00Z"}]' \
+    >"$fx/$1/releases.json"
+}
+pipeline_fixture pipeline "$go_app_body"
+out=$(rns "$fx/pipeline" v1.7.1)
+check "end to end: an earlier pipeline's block is not reported lost" 0 "$(has 'CI-APPENDED BLOCKS LOST' "$out")"
+check "end to end: and the release is ok"                            1 "$(has 'EXIT: 0' "$out")"
+out=$(rns "$fx/pipeline" v1.8.0)
+check "end to end: nor for the newest release on the line"           0 "$(has 'Installation' "$out")"
+check "end to end: which is ok too"                                  1 "$(has 'EXIT: 0' "$out")"
+pipeline_fixture pipelinelost "$(printf '%s\n\n## Container image\n\nghcr.io/acme/lib:1.7.1' "$nl_body")"
+out=$(rns "$fx/pipelinelost" v1.7.1)
+check "end to end: a block the current pipeline writes is still lost" 1 "$(has 'CI-APPENDED BLOCKS LOST — "Verify your download"' "$out")"
+check "end to end: and needs work"                                    1 "$(has 'EXIT: 1' "$out")"
+
+# The newest sibling is not the whole pipeline. release-go-app.yml writes
+# `## Container image` only when the run builds an image, and an overhaul may
+# have destroyed a block in the newest release too. Every sibling that shares a
+# CI heading with the newest one counts; the GoReleaser release shares none.
+verify_only_body='## Highlights
+
+Fixed by @alice in #3.
+
+## Verify your download
+
+gh attestation verify'
+mkdir -p "$fx/pipelinegroup"
+jq -n --arg v "$verify_only_body" --arg go "$go_app_body" --arg gr "$goreleaser_body" \
+  '[{tag_name:"v1.9.0",body:$v,draft:false,published_at:"2026-12-01T00:00:00Z"},
+    {tag_name:"v1.8.0",body:$v,draft:false,published_at:"2026-11-30T00:00:00Z"},
+    {tag_name:"v1.7.2",body:$go,draft:false,published_at:"2026-11-21T00:00:00Z"},
+    {tag_name:"v1.2.0",body:$gr,draft:false,published_at:"2026-02-22T00:00:00Z"}]' \
+  >"$fx/pipelinegroup/releases.json"
+out=$(rns "$fx/pipelinegroup" v1.8.0)
+check "end to end: a block only older siblings of the pipeline carry is lost" 1 "$(has 'CI-APPENDED BLOCKS LOST — "Container image"' "$out")"
+check "end to end: the GoReleaser block is still not required"                0 "$(has 'Installation' "$out")"
+check "end to end: and it needs work"                                         1 "$(has 'EXIT: 1' "$out")"
+
+# "Newest" is by published_at. GitHub does not document the order of
+# GET /releases, so an older release listed first must not stand for the
+# pipeline in use.
+mkdir -p "$fx/pipelineorder"
+jq -n --arg go "$go_app_body" --arg gr "$goreleaser_body" \
+  '[{tag_name:"v1.2.0",body:$gr,draft:false,published_at:"2026-02-22T00:00:00Z"},
+    {tag_name:"v1.8.0",body:$go,draft:false,published_at:"2026-11-30T00:00:00Z"},
+    {tag_name:"v1.7.1",body:$go,draft:false,published_at:"2026-10-23T00:00:00Z"}]' \
+  >"$fx/pipelineorder/releases.json"
+out=$(rns "$fx/pipelineorder" v1.7.1)
+check "end to end: an older release listed first does not set the pipeline" 0 "$(has 'CI-APPENDED BLOCKS LOST' "$out")"
+check "end to end: and the release is ok"                                  1 "$(has 'EXIT: 0' "$out")"
 
 fixture fcl '**Full Changelog**: https://github.com/acme/lib/compare/v1.0.0...v1.1.0' "$nl_body"
 out=$(rns "$fx/fcl" v1.1.0)
