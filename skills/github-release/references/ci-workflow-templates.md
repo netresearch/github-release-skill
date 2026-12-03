@@ -8,7 +8,7 @@
 TYPO3 extensions at Netresearch use shared CI workflows:
 
 - **Repository**: [netresearch/typo3-ci-workflows](https://github.com/netresearch/typo3-ci-workflows)
-- **Usage**: Reference via `uses: netresearch/typo3-ci-workflows/.github/workflows/release.yml@main`
+- **Usage**: Reference via `uses: lufox-digital/typo3-ci-workflows/.github/workflows/release.yml@main`
 - These workflows handle TER upload, documentation rendering, and release creation
 
 ## Organization-Wide Workflows
@@ -34,7 +34,7 @@ permissions: {}
 
 jobs:
   release:
-    uses: netresearch/.github/.github/workflows/release-source-archive.yml@main
+    uses: lufox-digital/.github/.github/workflows/release-source-archive.yml@main
     permissions:
       contents: write        # create the release
       id-token: write        # Sigstore OIDC identity
@@ -44,7 +44,7 @@ jobs:
   # anything afterwards; checks on the published release run as jobs here.
   verify:
     needs: release
-    uses: netresearch/.github/.github/workflows/verify-release.yml@main
+    uses: lufox-digital/.github/.github/workflows/verify-release.yml@main
     permissions:
       contents: read
       attestations: read
@@ -52,7 +52,7 @@ jobs:
     with:
       tag: ${{ github.ref_name }}
       identity-regexp: '^https://github\.com/netresearch/\.github/\.github/workflows/release-source-archive\.yml@'
-      signer-workflow: netresearch/.github/.github/workflows/release-source-archive.yml
+      signer-workflow: lufox-digital/.github/.github/workflows/release-source-archive.yml
 ```
 
 On the tag push it checks out the tag (refusing a lightweight one), builds `<repo>-<tag>-source.tar.gz` with `git archive --format=tar | gzip -9 -n`, generates SPDX and CycloneDX SBOMs, attests build provenance and the SBOM, writes `checksums.txt`, signs every file with Cosign, and creates the release last: a draft, every file uploaded with per-asset retries, then published. Because the build runs inside a reusable the project cannot edit, the provenance is **SLSA Build Level 3** — GitHub: "Artifact attestations by itself provides SLSA v1.0 Build Level 2. Reusable workflows can provide isolation between the build process and the calling workflow, to meet SLSA v1.0 Build Level 3." The first caller is [netresearch/timetracker](https://github.com/netresearch/timetracker/blob/main/.github/workflows/release.yml).
@@ -61,7 +61,7 @@ Verification names the reusable as the signer; `--repo` alone checks the signer 
 
 ```bash
 gh attestation verify <repo>-<tag>-source.tar.gz --repo <owner>/<repo> \
-  --signer-workflow netresearch/.github/.github/workflows/release-source-archive.yml
+  --signer-workflow lufox-digital/.github/.github/workflows/release-source-archive.yml
 ```
 
 ### Level 2 alternative: your own build command
@@ -70,7 +70,7 @@ gh attestation verify <repo>-<tag>-source.tar.gz --repo <owner>/<repo> \
 
 ```bash
 gh attestation verify <file> --repo <owner>/<repo> \
-  --signer-workflow netresearch/.github/.github/workflows/attest-release-files.yml
+  --signer-workflow lufox-digital/.github/.github/workflows/attest-release-files.yml
 ```
 
 ## Generic Release Workflow Structure

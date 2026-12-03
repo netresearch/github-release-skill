@@ -689,7 +689,7 @@ Two checks before the removal, neither of which the dependency's own repository 
 git -C /path/to/consumer grep -n "removedMethodName" -- ':!vendor' ':!.Build' ':!node_modules'
 
 # who else declares the dependency
-gh search code "netresearch/the-dependency" --owner netresearch --limit 50
+gh search code "netresearch/the-dependency" --owner lufox-digital --limit 50
 ```
 
 Measured in this fleet on 2026-09-20: `nr_passkeys_be` 1.0.0 removed two `RateLimiterService`
