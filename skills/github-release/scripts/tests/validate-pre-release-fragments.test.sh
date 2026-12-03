@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 # Self-test for the changelog-fragment items of validate-pre-release.sh.
 #
 # A repository that keeps entries as fragments in changelog.d/ has an empty

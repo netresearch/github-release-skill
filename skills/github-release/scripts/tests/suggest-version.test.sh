@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 # Self-test for suggest-version.sh against throwaway git repositories. The
 # script runs git-cliff through uvx, so the first run downloads git-cliff.
 #

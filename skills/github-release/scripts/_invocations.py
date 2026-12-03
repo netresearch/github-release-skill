@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 """Split a Bash tool call into the individual invocations it runs.
 
 Shared by the PreToolUse guards in this directory. Two copies of one parser

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
-<!-- SPDX-FileCopyrightText: Netresearch DTT GmbH -->
+<!-- SPDX-FileCopyrightText: Lufox Digital GmbH -->
 
 # github-release-skill
 
@@ -91,7 +91,7 @@ Download the latest release and extract to `~/.claude/plugins/`.
 
 ## Governance and policies
 
-This repository follows the Netresearch organisation policies:
+This repository follows the Lufox organisation policies:
 
 - [Governance](https://github.com/netresearch/.github/blob/main/GOVERNANCE.md): ownership, roles, how decisions are made and disputes resolved, and continuity.
 - [Roadmap](https://github.com/netresearch/.github/blob/main/ROADMAP.md): planned and explicitly excluded work for the coming year.
@@ -111,3 +111,5 @@ Checks that run on pull requests in this repository:
 
 - Code: [MIT](LICENSE-MIT)
 - Content (skill instructions, documentation): [CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0)
+
+Copyright (c) 2026 [Lufox Digital GmbH](https://www.lufox.de/)

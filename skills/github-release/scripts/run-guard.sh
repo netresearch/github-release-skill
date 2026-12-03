@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 #
 # Starts one guard hook (hooks/hooks.json) and keeps the machine usable when
 # the guard's dependencies cannot be installed.

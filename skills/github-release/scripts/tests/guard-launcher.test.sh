@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 # Self-test for run-guard.sh, the launcher both guard hooks start through.
 #
 # The guards need tree-sitter and tree-sitter-bash, which uv installs on first

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 #
 # git-cliff configuration for suggest-version.sh. Passed with --config, so a
 # cliff.toml or [tool.git-cliff] section in the repository being released is
