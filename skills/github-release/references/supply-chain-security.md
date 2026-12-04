@@ -228,9 +228,9 @@ consuming repo fails and looks like a broken signature:
 
 ```bash
 # Wrong — never matches
---certificate-identity-regexp "^https://github\.com/(netresearch|lufox-digital)/my-app/"
+--certificate-identity-regexp "^https://github\.com/lufox-digital/my-app/"
 # Right — the workflow that did the signing
---certificate-identity-regexp "^https://github\.com/(netresearch|lufox-digital)/\.github/\.github/workflows/release-go-app\.yml@"
+--certificate-identity-regexp "^https://github\.com/lufox-digital/\.github/\.github/workflows/release-go-app\.yml@"
 ```
 
 Document the exact regexp in the repo's `SECURITY.md`, and **run it** when you
