@@ -788,7 +788,7 @@ number eleven times, and its changelog has no BREAKING entry in any of them. Six
 named new features or additions as the reason ("a minor version because of the new features",
 "additions to the public surface take a minor during 0.x"). Each such release requires the
 dependent extensions to widen their constraint and release before an installation can take it.
-[netresearch/t3x-nr-llm#1475](https://github.com/netresearch/t3x-nr-llm/pull/1475) proposes the
+[lufox-digital/t3x-nr-llm#1475](https://github.com/lufox-digital/t3x-nr-llm/pull/1475) proposes the
 rule there, with a CI check that refuses a release whose middle number disagrees with its
 `- **BREAKING` changelog bullets.
 

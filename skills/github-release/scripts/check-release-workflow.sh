@@ -95,12 +95,12 @@ fi
 # ---------------------------------------------------------------------------
 echo ""
 echo "Reusable workflows:"
-if echo "$workflow_content" | grep -qE 'netresearch/typo3-ci-workflows' 2>/dev/null; then
-    report "PRESENT" "netresearch/typo3-ci-workflows"
-elif echo "$workflow_content" | grep -qE 'netresearch/\.github' 2>/dev/null; then
-    report "PRESENT" "netresearch/.github reusable workflows"
+if echo "$workflow_content" | grep -qE 'lufox-digital/typo3-ci-workflows' 2>/dev/null; then
+    report "PRESENT" "lufox-digital/typo3-ci-workflows"
+elif echo "$workflow_content" | grep -qE 'lufox-digital/\.github' 2>/dev/null; then
+    report "PRESENT" "lufox-digital/.github reusable workflows"
 else
-    report "MISSING" "Netresearch reusable workflows" "netresearch/typo3-ci-workflows or netresearch/.github"
+    report "MISSING" "Lufox reusable workflows" "lufox-digital/typo3-ci-workflows or lufox-digital/.github"
 fi
 
 # ---------------------------------------------------------------------------

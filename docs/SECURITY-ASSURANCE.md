@@ -3,7 +3,7 @@
 
 # Security assurance case — github-release-skill
 
-This document states what a user can expect from this repository in terms of security, and argues why that expectation holds. Every claim names the file that implements it; script and test names without a directory are under `skills/github-release/scripts/`. Reporting a vulnerability: see the [security policy](https://github.com/netresearch/.github/blob/main/SECURITY.md).
+This document states what a user can expect from this repository in terms of security, and argues why that expectation holds. Every claim names the file that implements it; script and test names without a directory are under `skills/github-release/scripts/`. Reporting a vulnerability: see the [security policy](https://github.com/lufox-digital/.github/blob/main/SECURITY.md).
 
 ## What the repository ships
 

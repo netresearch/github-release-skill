@@ -382,7 +382,7 @@ terminates the delimiter, and a nested directory needs the escaped form
 **In CI, pass the file through the reusable workflow's input.**
 `netresearch/typo3-ci-workflows`'s `publish-to-ter.yml` takes an
 `exclude-from-packaging` input
-([#245](https://github.com/netresearch/typo3-ci-workflows/pull/245)),
+([#245](https://github.com/lufox-digital/typo3-ci-workflows/pull/245)),
 forwarded by `release-typo3-extension.yml` and `republish.yml`. It sets
 `TYPO3_EXCLUDE_FROM_PACKAGING` for the publish step, and rejects an
 absolute path, a `..` component and a file missing from the checkout

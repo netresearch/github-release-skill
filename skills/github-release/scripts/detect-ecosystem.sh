@@ -143,7 +143,7 @@ if [[ -f .claude-plugin/plugin.json ]]; then
     echo "version-file:.claude-plugin/plugin.json:${sver}"
 
     # skills/*/SKILL.md - version lives in the YAML frontmatter, and in the
-    # Netresearch layout it is nested under `metadata:`, so it is indented:
+    # Lufox layout it is nested under `metadata:`, so it is indented:
     #
     #   metadata:
     #     version: "0.9.0"

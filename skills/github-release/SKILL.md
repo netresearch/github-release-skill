@@ -8,7 +8,7 @@ compatibility: "Requires uv (runs the scripts on Python 3.11 or later), gh CLI, 
 metadata:
   author: Lufox Digital GmbH
   version: "1.7.0"
-  repository: https://github.com/netresearch/github-release-skill
+  repository: https://github.com/lufox-digital/github-release-skill
 allowed-tools: Bash(gh:*) Bash(git:*) Read Write Edit Glob Grep
 ---
 
