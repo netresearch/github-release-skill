@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: Lufox Digital GmbH
 # Self-test for detect-ecosystem.sh skill-version extraction — no network.
 #
-# Pins the regression fixed alongside it: the Netresearch skill layout nests the
+# Pins the regression fixed alongside it: the Lufox skill layout nests the
 # version under `metadata:`, so it is INDENTED. The old `^version:` match only
 # saw a column-0 key and reported an empty version for every such repo — the
 # version-sync check then silently could not see the file it was checking.

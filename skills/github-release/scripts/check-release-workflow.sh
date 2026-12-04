@@ -100,7 +100,7 @@ if echo "$workflow_content" | grep -qE 'netresearch/typo3-ci-workflows' 2>/dev/n
 elif echo "$workflow_content" | grep -qE 'netresearch/\.github' 2>/dev/null; then
     report "PRESENT" "netresearch/.github reusable workflows"
 else
-    report "MISSING" "Netresearch reusable workflows" "netresearch/typo3-ci-workflows or netresearch/.github"
+    report "MISSING" "Lufox reusable workflows" "netresearch/typo3-ci-workflows or netresearch/.github"
 fi
 
 # ---------------------------------------------------------------------------

@@ -76,7 +76,7 @@
 
 **Important**: The tag is NOT burned while the release is in draft state. If the draft is fundamentally broken, you can delete it and recreate.
 
-## Draft Is Expected (Netresearch Go Libraries) — Publishing Is Human-Gated
+## Draft Is Expected (Lufox Go Libraries) — Publishing Is Human-Gated
 
 **Symptom**: A Go-library release workflow ran to `success`, all artifacts (SBOMs, signed `checksums.txt`, provenance) are attached, but `gh release view vX.Y.Z --json isDraft` reports `draft=true`. Older tags (e.g. the previous minor) sit as drafts too.
 
