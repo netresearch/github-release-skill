@@ -1,0 +1,11 @@
+# The guard scripts import their sibling module _invocations through
+# sys.path[0] (the script's directory), so that directory is a first-party
+# import root.
+[environment]
+extra-paths = ["skills/github-release/scripts"]
+
+# ty runs without the hook's runtime dependencies installed (uvx ty check, no
+# virtual environment); the tree-sitter packages come from the script's own
+# dependency declaration at run time.
+[analysis]
+allowed-unresolved-imports = ["tree_sitter", "tree_sitter_bash"]
