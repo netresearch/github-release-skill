@@ -7,7 +7,7 @@
 
 TYPO3 extensions at Lufox use shared CI workflows:
 
-- **Repository**: [netresearch/typo3-ci-workflows](https://github.com/lufox-digital/typo3-ci-workflows)
+- **Repository**: [lufox-digital/typo3-ci-workflows](https://github.com/lufox-digital/typo3-ci-workflows)
 - **Usage**: Reference via `uses: lufox-digital/typo3-ci-workflows/.github/workflows/release.yml@main`
 - These workflows handle TER upload, documentation rendering, and release creation
 
@@ -15,7 +15,7 @@ TYPO3 extensions at Lufox use shared CI workflows:
 
 Lufox maintains org-level reusable workflows:
 
-- **Repository**: [netresearch/.github](https://github.com/lufox-digital/.github)
+- **Repository**: [lufox-digital/.github](https://github.com/lufox-digital/.github)
 - Contains shared release, CI, and quality workflows
 - Projects should prefer org workflows over per-repo copies to reduce maintenance
 
@@ -55,7 +55,7 @@ jobs:
       signer-workflow: lufox-digital/.github/.github/workflows/release-source-archive.yml
 ```
 
-On the tag push it checks out the tag (refusing a lightweight one), builds `<repo>-<tag>-source.tar.gz` with `git archive --format=tar | gzip -9 -n`, generates SPDX and CycloneDX SBOMs, attests build provenance and the SBOM, writes `checksums.txt`, signs every file with Cosign, and creates the release last: a draft, every file uploaded with per-asset retries, then published. Because the build runs inside a reusable the project cannot edit, the provenance is **SLSA Build Level 3** — GitHub: "Artifact attestations by itself provides SLSA v1.0 Build Level 2. Reusable workflows can provide isolation between the build process and the calling workflow, to meet SLSA v1.0 Build Level 3." The first caller is [netresearch/timetracker](https://github.com/lufox-digital/timetracker/blob/main/.github/workflows/release.yml).
+On the tag push it checks out the tag (refusing a lightweight one), builds `<repo>-<tag>-source.tar.gz` with `git archive --format=tar | gzip -9 -n`, generates SPDX and CycloneDX SBOMs, attests build provenance and the SBOM, writes `checksums.txt`, signs every file with Cosign, and creates the release last: a draft, every file uploaded with per-asset retries, then published. Because the build runs inside a reusable the project cannot edit, the provenance is **SLSA Build Level 3** — GitHub: "Artifact attestations by itself provides SLSA v1.0 Build Level 2. Reusable workflows can provide isolation between the build process and the calling workflow, to meet SLSA v1.0 Build Level 3." The first caller is [lufox-digital/timetracker](https://github.com/lufox-digital/timetracker/blob/main/.github/workflows/release.yml).
 
 Verification names the reusable as the signer; `--repo` alone checks the signer against the caller repository and fails:
 
@@ -68,7 +68,7 @@ Releases published before the organisation rename (2026-12-04) are signed with t
 
 ### Level 2 alternative: your own build command
 
-`python-release.yml` with `publish-pypi: false` runs a `build-cmd` the caller supplies, and `attest-release-files.yml` attests its output. That is the shape [netresearch/herdr-bg-activity](https://github.com/lufox-digital/herdr-bg-activity/blob/main/.github/workflows/release.yml) uses. The build command lives in the calling repository, so the provenance is **Level 2**, however isolated the signer is. Use it only when the release has to carry something `release-source-archive.yml` does not build; for a plain source archive, switch to the reusable above. `attest-release-files.yml` needs `attestations: write`, which is why it is a separate reusable: a called workflow's job permissions are checked at startup, so adding that scope to `python-release.yml` would fail every caller that does not grant it. Verification names it as the signer:
+`python-release.yml` with `publish-pypi: false` runs a `build-cmd` the caller supplies, and `attest-release-files.yml` attests its output. That is the shape [lufox-digital/herdr-bg-activity](https://github.com/lufox-digital/herdr-bg-activity/blob/main/.github/workflows/release.yml) uses. The build command lives in the calling repository, so the provenance is **Level 2**, however isolated the signer is. Use it only when the release has to carry something `release-source-archive.yml` does not build; for a plain source archive, switch to the reusable above. `attest-release-files.yml` needs `attestations: write`, which is why it is a separate reusable: a called workflow's job permissions are checked at startup, so adding that scope to `python-release.yml` would fail every caller that does not grant it. Verification names it as the signer:
 
 ```bash
 gh attestation verify <file> --repo <owner>/<repo> \
