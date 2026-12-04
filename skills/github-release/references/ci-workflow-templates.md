@@ -51,7 +51,7 @@ jobs:
       id-token: write
     with:
       tag: ${{ github.ref_name }}
-      identity-regexp: '^https://github\.com/netresearch/\.github/\.github/workflows/release-source-archive\.yml@'
+      identity-regexp: '^https://github\.com/lufox-digital/\.github/\.github/workflows/release-source-archive\.yml@'
       signer-workflow: lufox-digital/.github/.github/workflows/release-source-archive.yml
 ```
 
@@ -63,6 +63,8 @@ Verification names the reusable as the signer; `--repo` alone checks the signer 
 gh attestation verify <repo>-<tag>-source.tar.gz --repo <owner>/<repo> \
   --signer-workflow lufox-digital/.github/.github/workflows/release-source-archive.yml
 ```
+
+Releases published before the organisation rename (2026-12-04) are signed with the old identity `https://github.com/netresearch/…`. Do not widen the patterns above to the old name: `netresearch` is now another organisation. Verify such a release with `gh attestation verify <file> --owner netresearch --format json` and check that `.[].verificationResult.signature.certificate.sourceRepositoryOwnerIdentifier` is `151247`, the immutable ID of our organisation (path derived from the sigstore-go source, not yet tried on a real release).
 
 ### Level 2 alternative: your own build command
 
