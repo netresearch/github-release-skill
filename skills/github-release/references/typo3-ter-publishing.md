@@ -391,7 +391,7 @@ before tailor runs.
 ```yaml
 jobs:
   release:
-    uses: netresearch/typo3-ci-workflows/.github/workflows/release-typo3-extension.yml@main
+    uses: lufox-digital/typo3-ci-workflows/.github/workflows/release-typo3-extension.yml@main
     with:
       exclude-from-packaging: Build/ExcludeFromPackaging.php
 ```
